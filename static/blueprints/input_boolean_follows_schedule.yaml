@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://git.sr.ht/~johnhamelink/hass-json-schema/blob/main/json-schemas/blueprint-automation.json
+blueprint:
+  name: Input boolean follows schedule
+  description: |
+    Turns an input boolean on while a schedule is on and off while it is off.
+
+    - **Schedule turns on:** turn the input boolean on.
+    - **Schedule turns off:** turn the input boolean off.
+    - **Home Assistant starts:** set the input boolean to match the schedule.
+      If the schedule is unavailable or unknown, nothing happens.
+
+    Between schedule changes, the input boolean can be changed manually. Manual
+    changes last until the schedule's next change or the next Home Assistant
+    start, whichever comes first.
+
+  source_url: https://maier.tech/blueprints/input_boolean_follows_schedule.yaml
+  domain: automation
+  homeassistant:
+    min_version: 2026.11.3
+  input:
+    schedule_entity:
+      name: Schedule
+      description: Schedule helper. On during its blocks, off outside them.
+      selector:
+        entity:
+          filter:
+            - domain: schedule
+    input_boolean_entity:
+      name: Input boolean
+      description: Turned on during the schedule's blocks and off outside them.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+
+triggers:
+  - trigger: state
+    entity_id: !input schedule_entity
+    to:
+      - 'on'
+      - 'off'
+    id: schedule_changed
+  - trigger: homeassistant
+    event: start
+    id: ha_started
+
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input schedule_entity
+            state: 'on'
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input input_boolean_entity
+      - conditions:
+          - condition: state
+            entity_id: !input schedule_entity
+            state: 'off'
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input input_boolean_entity
+
+mode: queued
