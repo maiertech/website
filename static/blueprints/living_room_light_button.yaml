@@ -22,104 +22,135 @@ blueprint:
   homeassistant:
     min_version: 2026.11.3
   input:
-    upper_button:
-      name: Upper button
-      description: Event entity of the upper button, used to turn lights on.
-      selector:
-        entity:
-          filter:
-            - domain: event
-    lower_button:
-      name: Lower button
-      description: Event entity of the lower button, used to turn lights off.
-      selector:
-        entity:
-          filter:
-            - domain: event
-    light_1:
-      name: Light 1
-      description: Light controlled by a single press.
-      selector:
-        entity:
-          filter:
-            - domain: light
-    light_2:
-      name: Light 2
-      description: Light controlled by a double press.
-      selector:
-        entity:
-          filter:
-            - domain: light
-    all_lights:
-      name: All lights
-      description: Light group entity for all lights in the room, controlled by a long press.
-      selector:
-        entity:
-          filter:
-            - domain: light
+    buttons:
+      name: Buttons
+      icon: mdi:remote
+      input:
+        upper_button:
+          name: Upper button
+          description: Event entity of the upper button, used to turn lights on.
+          selector:
+            entity:
+              filter:
+                - domain: event
+        lower_button:
+          name: Lower button
+          description: Event entity of the lower button, used to turn lights off.
+          selector:
+            entity:
+              filter:
+                - domain: event
+    lights:
+      name: Lights
+      icon: mdi:lightbulb-group
+      input:
+        light_1:
+          name: Light 1
+          description: Light controlled by a single press.
+          selector:
+            entity:
+              filter:
+                - domain: light
+        light_2:
+          name: Light 2
+          description: Light controlled by a double press.
+          selector:
+            entity:
+              filter:
+                - domain: light
+        all_lights:
+          name: All lights
+          description: Light group entity for all lights in the room, controlled by a long press.
+          selector:
+            entity:
+              filter:
+                - domain: light
+                  integration: group
 
 triggers:
-  # Event entities expose each button press as a state change, with the press
-  # type in the event_type attribute.
-  - trigger: state
-    entity_id: !input upper_button
-    id: upper_button
-  - trigger: state
-    entity_id: !input lower_button
-    id: lower_button
+  - trigger: event.received
+    id: upper_single
+    target:
+      entity_id: !input upper_button
+    options:
+      event_type:
+        - multi_press_1
+  - trigger: event.received
+    id: upper_double
+    target:
+      entity_id: !input upper_button
+    options:
+      event_type:
+        - multi_press_2
+  - trigger: event.received
+    id: upper_long
+    target:
+      entity_id: !input upper_button
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: lower_single
+    target:
+      entity_id: !input lower_button
+    options:
+      event_type:
+        - multi_press_1
+  - trigger: event.received
+    id: lower_double
+    target:
+      entity_id: !input lower_button
+    options:
+      event_type:
+        - multi_press_2
+  - trigger: event.received
+    id: lower_long
+    target:
+      entity_id: !input lower_button
+    options:
+      event_type:
+        - long_press
 
 actions:
   - choose:
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'upper_button' and trigger.to_state.attributes.event_type ==
-              'multi_press_1' }}"
+          - condition: trigger
+            id: upper_single
         sequence:
           - action: light.turn_on
             target:
               entity_id: !input light_1
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'upper_button' and trigger.to_state.attributes.event_type ==
-              'multi_press_2' }}"
+          - condition: trigger
+            id: upper_double
         sequence:
           - action: light.turn_on
             target:
               entity_id: !input light_2
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'upper_button' and trigger.to_state.attributes.event_type ==
-              'long_press' }}"
+          - condition: trigger
+            id: upper_long
         sequence:
           - action: light.turn_on
             target:
               entity_id: !input all_lights
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'lower_button' and trigger.to_state.attributes.event_type ==
-              'multi_press_1' }}"
+          - condition: trigger
+            id: lower_single
         sequence:
           - action: light.turn_off
             target:
               entity_id: !input light_1
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'lower_button' and trigger.to_state.attributes.event_type ==
-              'multi_press_2' }}"
+          - condition: trigger
+            id: lower_double
         sequence:
           - action: light.turn_off
             target:
               entity_id: !input light_2
       - conditions:
-          - condition: template
-            value_template:
-              "{{ trigger.id == 'lower_button' and trigger.to_state.attributes.event_type ==
-              'long_press' }}"
+          - condition: trigger
+            id: lower_long
         sequence:
           - action: light.turn_off
             target:

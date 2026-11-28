@@ -8,7 +8,7 @@ blueprint:
     - **Quiet hours start:** turn the AC off if it's in heat.
     - **Room above 19 °C for 5 minutes:** turn the AC off if it's in heat.
     - **Room below 17 °C for 15 minutes:** turn the AC on at 17 °C if it's off.
-      This overrides a manual off.
+      This overrides any off state.
     - **During quiet hours:** the AC never turns on.
     - **Comfort heating switch turns off:** during quiet hours, turn the AC off if
       it's in heat. Otherwise, set the AC to 17 °C if it's in heat.
@@ -16,7 +16,7 @@ blueprint:
     Limitation: starting this automation does not turn on the AC if the room is
     already below 17 °C. The AC turns on at the next trigger instead: the room
     stays below 17 °C for 15 minutes after a drop, quiet hours end, Home
-    Assistant restarts, or the comfort heating switch turns off.
+    Assistant starts (the start trigger), or the comfort heating switch turns off.
 
   source_url: https://maier.tech/blueprints/basic_heating_with_ac.yaml
   domain: automation
@@ -39,7 +39,7 @@ blueprint:
             - domain: input_boolean
     room_temperature_sensor:
       name: Room temperature sensor
-      description: External sensor in the room. Used instead of the AC's own sensor.
+      description: External sensor in the room. Used instead of the AC's own sensor. Must report °C.
       selector:
         entity:
           filter:
@@ -53,7 +53,7 @@ blueprint:
         time: {}
     quiet_end:
       name: Quiet hours end
-      description: Basic heating resumes at this time.
+      description: Basic heating resumes at this time. Must differ from the start.
       default: '06:30:00'
       selector:
         time: {}
@@ -77,24 +77,33 @@ triggers:
     entity_id: !input room_temperature_sensor
     above: 19
     for: '00:05:00'
+    id: room_warm
   - trigger: numeric_state
     entity_id: !input room_temperature_sensor
     below: 17
     for: '00:15:00'
+    id: room_cold
   - trigger: time
     at: !input quiet_start
     id: quiet_hours_started
   - trigger: time
     at: !input quiet_end
+    id: quiet_hours_ended
   - trigger: homeassistant
     event: start
+    id: home_assistant_started
 
 actions:
   - variables:
       room_temperature_sensor: !input room_temperature_sensor
+      quiet_start: !input quiet_start
+      quiet_end: !input quiet_end
       room_temp: '{{ states(room_temperature_sensor) }}'
-      target_temp: 17
-      off_temp: 19
+      heat_setpoint: 17
+      max_room_temp: 19
+      in_quiet_hours: >-
+        {% set now_time = now().strftime('%H:%M:%S') %} {{ (now_time >= quiet_start or now_time <
+        quiet_end) if quiet_start > quiet_end else (quiet_start <= now_time < quiet_end) }}
 
   - choose:
       # Quiet hours or warm room: turn off, but only if the AC is in heat.
@@ -110,13 +119,11 @@ actions:
                 conditions:
                   - condition: trigger
                     id: comfort_heating_switch_off
-                  - condition: not
-                    conditions:
-                      - condition: time
-                        after: !input quiet_end
-                        before: !input quiet_start
+                  - condition: template
+                    value_template: '{{ in_quiet_hours }}'
               - condition: template
-                value_template: '{{ is_number(room_temp) and room_temp | float > off_temp }}'
+                value_template:
+                  '{{ has_value(room_temperature_sensor) and room_temp | float > max_room_temp }}'
         sequence:
           - action: climate.set_hvac_mode
             target:
@@ -136,18 +143,18 @@ actions:
             target:
               entity_id: !input climate_entity
             data:
-              temperature: '{{ target_temp }}'
+              temperature: '{{ heat_setpoint }}'
 
       # Cold room outside quiet hours: heat, but only if the AC is off.
       - conditions:
           - condition: template
-            value_template: '{{ is_number(room_temp) and room_temp | float < target_temp }}'
+            value_template:
+              '{{ has_value(room_temperature_sensor) and room_temp | float < heat_setpoint }}'
           - condition: state
             entity_id: !input climate_entity
             state: 'off'
-          - condition: time
-            after: !input quiet_end
-            before: !input quiet_start
+          - condition: template
+            value_template: '{{ not in_quiet_hours }}'
         sequence:
           # The Toshiba integration ignores hvac_mode in climate.set_temperature.
           - action: climate.set_hvac_mode
@@ -159,6 +166,6 @@ actions:
             target:
               entity_id: !input climate_entity
             data:
-              temperature: '{{ target_temp }}'
+              temperature: '{{ heat_setpoint }}'
 
 mode: queued
