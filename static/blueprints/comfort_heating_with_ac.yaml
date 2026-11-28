@@ -16,10 +16,12 @@ blueprint:
       turn the switch off instead.
     - **When HVAC mode changes to anything other than `heat`:** turn the comfort
       heating switch off. If the AC becomes unavailable or unknown, the switch
-      stays on.
+      stays on. If the AC later returns in a mode other than `heat`, the switch
+      turns off.
     - **When Home Assistant starts while the comfort heating switch is on:** if
       the AC is available and not in heat mode, turn the switch off. Otherwise
-      do nothing.
+      do nothing. If the AC is unavailable or unknown at startup, this check is
+      skipped and not retried.
     - **When the comfort heating switch turns off:** nothing happens. Basic
       heating takes over.
 
@@ -55,10 +57,14 @@ blueprint:
           step: 1 # Minimum resolution.
           unit_of_measurement: °C
 
+conditions:
+  - condition: state
+    entity_id: !input comfort_heating_switch
+    state: 'on'
+
 triggers:
   - trigger: state
     entity_id: !input comfort_heating_switch
-    from: 'off'
     to: 'on'
     id: comfort_heating_switch_on
   # Not `heat`: the AC switching to heat would only queue a run that does nothing.
@@ -73,20 +79,7 @@ triggers:
 
 actions:
   - variables:
-      climate_entity: !input climate_entity
-      comfort_heating_switch: !input comfort_heating_switch
       default_temperature: !input default_temperature
-      ac_unavailable: >-
-        {{ is_state(climate_entity, 'unavailable') or is_state(climate_entity, 'unknown') }}
-      # True only for a known mode other than heat, not unavailable or unknown.
-      ac_in_other_known_mode: >-
-        {{ not is_state(climate_entity, 'heat') and not ac_unavailable }}
-
-  - if:
-      - condition: template
-        value_template: "{{ not is_state(comfort_heating_switch, 'on') }}"
-    then:
-      - stop: 'Heating switch is off: comfort heating does nothing.'
 
   - choose:
       - conditions:
@@ -94,8 +87,9 @@ actions:
             id: comfort_heating_switch_on
         sequence:
           - if:
-              - condition: template
-                value_template: '{{ ac_unavailable }}'
+              - condition: state
+                entity_id: !input climate_entity
+                state: [unavailable, unknown]
             then:
               - action: input_boolean.turn_off
                 target:
@@ -117,24 +111,27 @@ actions:
       - conditions:
           - condition: trigger
             id: hvac_mode_changed
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: !input climate_entity
+                state: [heat, unavailable, unknown]
         sequence:
-          - if:
-              - condition: template
-                value_template: '{{ ac_in_other_known_mode }}'
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: !input comfort_heating_switch
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input comfort_heating_switch
           - stop:
               'HVAC mode has changed to something other than heat: turn comfort heating switch off.'
 
-    default:
-      - if:
+      - conditions:
           - condition: trigger
             id: ha_started
-          - condition: template
-            value_template: '{{ ac_in_other_known_mode }}'
-        then:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: !input climate_entity
+                state: [heat, unavailable, unknown]
+        sequence:
           - action: input_boolean.turn_off
             target:
               entity_id: !input comfort_heating_switch
