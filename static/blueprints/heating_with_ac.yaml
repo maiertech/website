@@ -40,6 +40,9 @@ blueprint:
     turns on, or the AC is set to heat. A manual change within 5 seconds of an
     automation action may not be detected as a manual shutoff.
 
+    A manual switch to heat while the comfort heating switch is off turns the
+    comfort heating switch on, so comfort heating takes ownership of the AC.
+
     Limitation: starting this automation does not turn on the AC if the room is
     already below 16.5 °C. The AC turns on at the next trigger instead: the room
     stays below 16.5 °C for 15 minutes after a drop, quiet hours end, or Home
@@ -185,6 +188,21 @@ actions:
       - action: input_boolean.turn_off
         target:
           entity_id: !input manual_shutoff_helper
+
+  - if:
+      - condition: trigger
+        id: ac_set_to_heat
+      - condition: state
+        entity_id: !input comfort_heating_switch
+        state: 'off'
+      - condition: template
+        value_template: '{{ trigger.to_state.context.parent_id is none }}'
+    then:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: !input comfort_heating_switch
+      - stop:
+          'AC was set to heat outside this blueprint: turn on comfort heating to take ownership.'
 
   - choose:
       # Comfort heating on: the comfort heating switch owns the AC.
