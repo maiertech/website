@@ -10,8 +10,9 @@ blueprint:
     **Comfort heating (switch on):**
 
     - **When the comfort heating switch turns on:** switch HVAC mode to `heat`
-      and set the default temperature. If the AC is unavailable or unknown,
-      turn the switch off instead.
+      and set the default temperature. If the AC is already heating above 17 °C
+      (after a takeover), keep its set temperature instead. If the AC is
+      unavailable or unknown, turn the switch off instead.
     - **When HVAC mode changes to anything other than `heat`:** turn the comfort
       heating switch off. If the AC becomes unavailable or unknown, the switch
       stays on.
@@ -40,8 +41,13 @@ blueprint:
     turns on, or the AC is set to heat. A manual change within 5 seconds of an
     automation action may not be detected as a manual shutoff.
 
-    A manual switch to heat while the comfort heating switch is off turns the
-    comfort heating switch on, so comfort heating takes ownership of the AC.
+    A takeover is a change made outside this blueprint that sets the AC above
+    the basic heating setpoint of 17 °C while the comfort heating switch is off.
+    That means turning the AC on to heat above 17 °C, or raising its temperature
+    above 17 °C while it's in heat. A takeover turns on the comfort heating
+    switch and keeps the temperature the user set. It works at any time,
+    including during quiet hours. The AC's minimum is 17 °C, so lower
+    temperatures never happen.
 
     Limitation: starting this automation does not turn on the AC if the room is
     already below 16.5 °C. The AC turns on at the next trigger instead: the room
@@ -132,6 +138,11 @@ triggers:
     entity_id: !input climate_entity
     to: heat
     id: ac_set_to_heat
+  - trigger: numeric_state
+    entity_id: !input climate_entity
+    attribute: temperature
+    above: 17
+    id: ac_temperature_raised
   # Triggers and conditions can't read variables, so these repeat the values.
   - trigger: numeric_state
     entity_id: !input room_temperature_sensor
@@ -158,6 +169,7 @@ actions:
       default_temperature: !input default_temperature
       quiet_start: !input quiet_start
       quiet_end: !input quiet_end
+      climate_entity: !input climate_entity
       heat_setpoint: 17
 
   - if:
@@ -189,20 +201,28 @@ actions:
         target:
           entity_id: !input manual_shutoff_helper
 
+  # A takeover is a change above basic heating's setpoint made outside this
+  # blueprint. Basic heating only sets 17 °C, so the set temperature tells them apart.
   - if:
       - condition: trigger
-        id: ac_set_to_heat
+        id:
+          - ac_set_to_heat
+          - ac_temperature_raised
       - condition: state
         entity_id: !input comfort_heating_switch
         state: 'off'
+      - condition: state
+        entity_id: !input climate_entity
+        state: heat
       - condition: template
-        value_template: '{{ trigger.to_state.context.parent_id is none }}'
+        value_template: "{{ state_attr(climate_entity, 'temperature') > heat_setpoint }}"
     then:
       - action: input_boolean.turn_on
         target:
           entity_id: !input comfort_heating_switch
       - stop:
-          'AC was set to heat outside this blueprint: turn on comfort heating to take ownership.'
+          'Takeover: the AC was set above the basic heating setpoint with comfort heating off.
+          Comfort heating is on and keeps the set temperature.'
 
   - choose:
       # Comfort heating on: the comfort heating switch owns the AC.
@@ -225,6 +245,18 @@ actions:
                         target:
                           entity_id: !input comfort_heating_switch
                       - stop: "AC is unavailable or unknown: comfort heating can't start."
+                  # A takeover already set a temperature above basic heating: keep it.
+                  - if:
+                      - condition: state
+                        entity_id: !input climate_entity
+                        state: heat
+                      - condition: template
+                        value_template:
+                          "{{ state_attr(climate_entity, 'temperature') > heat_setpoint }}"
+                    then:
+                      - stop:
+                          'AC is already heating above the basic heating setpoint: keep its set
+                          temperature.'
                   # The Toshiba integration ignores hvac_mode in climate.set_temperature.
                   - action: climate.set_hvac_mode
                     target:
