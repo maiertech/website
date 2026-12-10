@@ -45,7 +45,7 @@
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
-		"knip": "^6.53.0",
+		"knip": "^6.55.0",
 		"mdsvex": "^0.12.8",
 		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",

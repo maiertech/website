@@ -170,6 +170,7 @@ actions:
       quiet_start: !input quiet_start
       quiet_end: !input quiet_end
       climate_entity: !input climate_entity
+      comfort_heating_switch: !input comfort_heating_switch
       heat_setpoint: 17
 
   - if:
@@ -258,11 +259,27 @@ actions:
                           'AC is already heating above the basic heating setpoint: keep its set
                           temperature.'
                   # The Toshiba integration ignores hvac_mode in climate.set_temperature.
+                  # Wait for heat before setting the temperature so the two commands don't race.
                   - action: climate.set_hvac_mode
                     target:
                       entity_id: !input climate_entity
                     data:
                       hvac_mode: heat
+                  - wait_template:
+                      "{{ states(climate_entity) in ['heat', 'unavailable', 'unknown'] or
+                      is_state(comfort_heating_switch, 'off') }}"
+                    timeout: '00:02:00'
+                  - if:
+                      - condition: or
+                        conditions:
+                          - condition: state
+                            entity_id: !input comfort_heating_switch
+                            state: 'off'
+                          - condition: state
+                            entity_id: !input climate_entity
+                            state: [unavailable, unknown]
+                    then:
+                      - stop: 'AC became unavailable or comfort heating turned off while starting.'
                   - action: climate.set_temperature
                     target:
                       entity_id: !input climate_entity
@@ -375,16 +392,38 @@ actions:
                         after: !input quiet_start
                         before: !input quiet_end
                 sequence:
-                  # The Toshiba integration ignores hvac_mode in climate.set_temperature.
+                  # The Toshiba integration ignores hvac_mode in climate.set_temperature
+                  # and sends status, mode, and temperature as separate async updates.
+                  # Wait for each step so ac_set_to_heat stays queued until 17 °C is
+                  # confirmed and doesn't mistake the AC's old setpoint for a takeover.
                   - action: climate.set_hvac_mode
                     target:
                       entity_id: !input climate_entity
                     data:
                       hvac_mode: heat
+                  - wait_template:
+                      "{{ states(climate_entity) in ['heat', 'unavailable', 'unknown'] or
+                      is_state(comfort_heating_switch, 'on') }}"
+                    timeout: '00:02:00'
+                  - if:
+                      - condition: or
+                        conditions:
+                          - condition: state
+                            entity_id: !input comfort_heating_switch
+                            state: 'on'
+                          - condition: state
+                            entity_id: !input climate_entity
+                            state: [unavailable, unknown]
+                    then:
+                      - stop: 'AC became unavailable or comfort heating turned on while starting.'
                   - action: climate.set_temperature
                     target:
                       entity_id: !input climate_entity
                     data:
                       temperature: '{{ heat_setpoint }}'
+                  - wait_template:
+                      "{{ state_attr(climate_entity, 'temperature') == heat_setpoint or not
+                      is_state(climate_entity, 'heat') or is_state(comfort_heating_switch, 'on') }}"
+                    timeout: '00:02:00'
 
 mode: queued
