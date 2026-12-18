@@ -3,39 +3,65 @@ title: Dev server
 description: How to configure a Linux dev server.
 ---
 
-## Ubuntu
+## Ubuntu server
 
-While many people probably just run their remote dev server as `root`, let's create a user with
+### Local installation
+
+By default, the Ubuntu server installer locks the root account and forces you to create a normal user
+with sudo privileges. This is good security, so don't try to bypass it.
+
+When prompted to install OpenSSH, check the box that lets you SSH into the server with a username and
+password. Once the server is installed and ready, run this command on your local dev machine to copy
+your public SSH key to the server:
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub username@server_ip_address
+```
+
+On your local dev machine, add this to `~/.ssh/config`:
+
+```bash
+Host <hostname>
+  HostName <local-ip-address>
+  User <username>
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+```
+
+Then check that you can connect with `ssh <hostname>`.
+
+### Hetzner
+
+Hetzner creates an Ubuntu server for you with root access over SSH, using the public key you provide
+in the dashboard. Many people run their remote dev server as root, but don't follow their example.
+Instead, SSH into your server as root and create a new user with a username and password:
 
 ```bash
 sudo adduser <username>
 ```
 
-and assign a password. Give that user `sudo` privileges:
+Give that user `sudo` privileges:
 
 ```bash
 sudo usermod -aG sudo <username>
 ```
 
-In the Hetzner console, we assigned the server a public key that is used to SSH into the server as
-the root user. We will reuse the same key for the newly created user:
+On your local dev machine, run:
 
 ```bash
-mkdir -p /home/<username>/.ssh
-cp /root/.ssh/authorized_keys /home/<username>/.ssh/authorized_keys
-chown -R <username>:<username> /home/<username>/.ssh
-chmod 700 /home/<username>/.ssh
-chmod 600 /home/<username>/.ssh/authorized_keys
+ssh-copy-id -i ~/.ssh/id_ed25519.pub <username>@<server-ip-address>
 ```
 
 Next, SSH into the server as the new user and run `sudo -v` to verify that the user has `sudo`
 privileges.
 
-Since we create the Hetzner base image with an SSH key, the root user is not allowed to log in with
-a username and password. This is good enough protection to justify allowing the root user to log in
-via SSH, just in case we need to recover.
+Because the Hetzner base image is set up with an SSH key, the root user can't log in with a username
+and password. That's good enough protection to keep root SSH login enabled, in case you need to
+recover the server.
 
-Last but not least, run
+### Maintenance
+
+Run these two commands regularly:
 
 ```bash
 sudo apt update
@@ -45,7 +71,7 @@ sudo apt upgrade
 ## Install Homebrew
 
 SSH into the server and run the official installation script from https://brew.sh/. A successful
-installation will end with a list of next steps:
+installation ends with a list of next steps:
 
 ```bash
 ==> Next steps:
@@ -62,65 +88,67 @@ installation will end with a list of next steps:
     https://docs.brew.sh
 ```
 
-Run `brew doctor` to verify that Homebrew is installed correctly and `brew analytics off` to turn
-off analytics permanently.
+Run `brew doctor` to verify that Homebrew is installed correctly. Run `brew analytics off` to turn off
+analytics permanently.
 
 ## Git
 
-Run
+Run:
 
 ```bash
 brew install git
 ```
 
-to override the system Git.
+This installs a newer Git that takes precedence over the system Git.
 
 ## GitHub CLI
 
-The GitHub CLI handles auth with GitHub. Run
+The GitHub CLI handles authentication with GitHub. Run:
 
 ```bash
 brew install gh
 ```
 
-and then
+Then run:
 
 ```bash
 gh auth login
 ```
 
-Choose **Login with a web browser** and then **HTTPS**. Open https://github.com/login/device in a
-local browser and copy and paste the code from the dev server.
+Choose **Login with a web browser**, then **HTTPS**. Open https://github.com/login/device in a
+browser on your local machine, and enter the code shown in the terminal on the dev server.
 
-The GitHub CLI creates a token with `repo` permissions under the hood. `repo` permission is enough
-for most interactions with GitHub via their MCP server. You can run `gh auth token` to display the
-generated token. You can also augment the token with additional permissions. For example, run
+The GitHub CLI creates a token with `repo` permissions. That's enough for most interactions with
+GitHub through the GitHub MCP server. To display the token, run `gh auth token`.
+
+Some tasks need extra permissions. For example, the `read:packages` permission lets you install npm
+packages from a custom registry. To add it, run:
 
 ```bash
 gh auth refresh -s read:packages
 ```
 
-to add the `read:packages` permission.
-
-Add the following line to the end of `.bashrc`:
+Next, save the token as `GITHUB_PAT` so other tools can use it. Add this line to the end of
+`~/.bashrc`:
 
 ```bash
 export GITHUB_PAT=$(gh auth token)
 ```
 
-Name it `GITHUB_PAT`, not `GH_TOKEN` or `GITHUB_TOKEN`, since the latter two would override the
-token generated by the GitHub CLI.
+Use the name `GITHUB_PAT`. Don't use `GH_TOKEN` or `GITHUB_TOKEN`: the GitHub CLI reads those
+variables automatically and prefers them over its own login. Exporting either one would replace the
+token that `gh auth refresh` manages.
 
 ## OpenCode
 
-Run
+Run:
 
 ```bash
 brew install anomalyco/tap/opencode-v2
 ```
 
-I manage my OpenCode config in the repository https://github.com/maiertech/opencode, which I clone
-to `~/.config/opencode`. Restart your terminal to ensure it picks up `GITHUB_PAT` and run
+I manage my OpenCode config in the repository https://github.com/maiertech/opencode. Clone it to
+`~/.config/opencode`. Then restart your terminal so it picks up `GITHUB_PAT`, and run:
 
 ```bash
 opencode service restart
@@ -128,9 +156,11 @@ opencode service restart
 
 OpenCode should now recognize the GitHub MCP server.
 
+Finally, run `/connect` in OpenCode and connect your OpenCode account.
+
 ## Git config
 
-Add `~/.gitconfig`:
+Create `~/.gitconfig` with the following content:
 
 ```toml
 [user]
@@ -160,18 +190,18 @@ Add `~/.gitconfig`:
 	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
 ```
 
-Verify the configuration by running `git config -l` and checking that `user.email` is correct.
+Check the configuration by running `git config -l` and confirming that `user.email` is correct.
 
 ## Node and PNPM
 
-Run
+Run:
 
 ```bash
 brew install node
 brew install pnpm
 ```
 
-To make sure that all projects can access the private GitHub registry, add `~/.npmrc`:
+So that all projects can access the private GitHub npm registry, add this to `~/.npmrc`:
 
 ```bash
 //npm.pkg.github.com/:_authToken=${GITHUB_PAT}
@@ -179,7 +209,8 @@ To make sure that all projects can access the private GitHub registry, add `~/.n
 
 ## Playwright
 
-To make Playwright run on a Linux server with font support, run
+To run Playwright on a Linux server with the fonts it needs, run this from within a project that uses
+Playwright:
 
 ```bash
 pnpm exec playwright install --with-deps chromium
