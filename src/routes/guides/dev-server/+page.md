@@ -7,12 +7,12 @@ description: How to configure a Linux dev server.
 
 ### Local installation
 
-By default, the Ubuntu server installer locks the root account and forces you to create a normal user
-with sudo privileges. This is good security, so don't try to bypass it.
+By default, the Ubuntu server installer locks the root account and forces you to create a normal
+user with sudo privileges. This is good security, so don't try to bypass it.
 
-When prompted to install OpenSSH, check the box that lets you SSH into the server with a username and
-password. Once the server is installed and ready, run this command on your local dev machine to copy
-your public SSH key to the server:
+When prompted to install OpenSSH, check the box that lets you SSH into the server with a username
+and password. Once the server is installed and ready, run this command on your local dev machine to
+copy your public SSH key to the server:
 
 ```bash
 ssh-copy-id -i ~/.ssh/id_ed25519.pub username@server_ip_address
@@ -88,8 +88,8 @@ installation ends with a list of next steps:
     https://docs.brew.sh
 ```
 
-Run `brew doctor` to verify that Homebrew is installed correctly. Run `brew analytics off` to turn off
-analytics permanently.
+Run `brew doctor` to verify that Homebrew is installed correctly. Run `brew analytics off` to turn
+off analytics permanently.
 
 ## Git
 
@@ -209,8 +209,8 @@ So that all projects can access the private GitHub npm registry, add this to `~/
 
 ## Playwright
 
-To run Playwright on a Linux server with the fonts it needs, run this from within a project that uses
-Playwright:
+To run Playwright on a Linux server with the fonts it needs, run this from within a project that
+uses Playwright:
 
 ```bash
 pnpm exec playwright install --with-deps chromium
