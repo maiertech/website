@@ -115,6 +115,35 @@ Zed's worktree support lets you create a new worktree from an existing branch. T
 isolate a code review inside a worktree, which is handy when you have multiple unfinished code
 reviews in parallel.
 
+## SSH connections
+
+SSH connections are crucial when you work on a remote development server. Zed runs its UI on your
+machine, while language servers, tasks, and terminals run on the remote server. You configure SSH
+connections in your global settings file `~/.config/zed/settings.json`:
+
+```json
+{
+	"ssh_connections": [
+		{
+			"host": "devbox",
+			"args": [],
+			"projects": [
+				{ "paths": ["/home/dev/repos/github/acme/api"] },
+				{ "paths": ["/home/dev/repos/github/acme/storefront"] }
+			],
+			"port_forwards": [{ "local_port": 5173, "remote_port": 5173 }]
+		}
+	]
+}
+```
+
+- `host` is what you pass to `ssh`. Zed inherits the configuration for that host from
+  `~/.ssh/config`, so a host alias works.
+- Each entry in `projects` is a remote project that you can open from the remote projects dialog.
+- `port_forwards` forwards a port on your machine to a port on the remote server. With the
+  configuration above, you can open the dev server that runs on the remote server at
+  `localhost:5173` in your local browser.
+
 ## Code reviews
 
 Check out the [code reviews guide](/guides/code-reviews).
