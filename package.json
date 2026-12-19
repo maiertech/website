@@ -30,7 +30,7 @@
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@lucide/svelte": "^1.94.0",
 		"@maiertech/sveltekit-helpers": "^0.56.2",
-		"@playwright/test": "^1.66.0",
+		"@playwright/test": "^1.66.1",
 		"@skeletonlabs/skeleton": "^5.0.7",
 		"@skeletonlabs/skeleton-svelte": "^5.0.7",
 		"@stackblitz/sdk": "^1.11.1",

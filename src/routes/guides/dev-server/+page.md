@@ -132,12 +132,13 @@ Next, save the token as `GITHUB_PAT` so other tools can use it. Add this line to
 `~/.bashrc`:
 
 ```bash
-export GITHUB_PAT=$(gh auth token)
+export GITHUB_PAT="$(gh auth token 2>/dev/null)"
 ```
 
 Use the name `GITHUB_PAT`. Don't use `GH_TOKEN` or `GITHUB_TOKEN`: the GitHub CLI reads those
 variables automatically and prefers them over its own login. Exporting either one would replace the
-token that `gh auth refresh` manages.
+token that `gh auth refresh` manages. Note that I added `2>/dev/null` to suppress a warning message
+about the GitHub token being regenerated regularly and keep the terminal startup clean.
 
 ## OpenCode
 
@@ -206,6 +207,11 @@ So that all projects can access the private GitHub npm registry, add this to `~/
 ```bash
 //npm.pkg.github.com/:_authToken=${GITHUB_PAT}
 ```
+
+## Skills
+
+Run `brew install skills` to install the Skills CLI. Read more about how I manage my skills in the
+[skills guide](/guides/skills).
 
 ## Playwright
 
