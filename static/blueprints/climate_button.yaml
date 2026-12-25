@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=https://git.sr.ht/~johnhamelink/hass-json-schema/blob/main/json-schemas/blueprint-automation.json
+blueprint:
+  name: Climate button
+  description: |
+    Operate a room's climate comfort with a climate button, such as an IKEA
+    BILRESA dual-button remote over Matter. Currently operates the room's
+    comfort heating switch all year round, just like toggling it in Home
+    Assistant.
+
+    - **On button, single press:** turn the comfort heating switch on, but only
+      after it has been off continuously for at least 5 minutes (minimum off
+      time, to protect the AC from rapid restarts). Otherwise the press is
+      ignored. Repeated presses while it is already on do nothing.
+    - **Off button, single press:** turn the comfort heating switch off
+      immediately. Never restricted by the minimum off time or season.
+    - **Double press and long press:** ignored.
+
+    This blueprint only operates the comfort heating switch; a heating blueprint
+    such as Heating with AC decides what that switch means for the AC. Outside
+    the heating season (1 April to 30 September), Heating with AC ignores the
+    comfort heating switch, so turning it on changes only the switch state and
+    sends no commands to the AC. Turning it on during quiet hours or after a
+    manual shutoff starts comfort heating, as with a phone toggle.
+
+    After a Home Assistant restart, the minimum off time clock starts from when
+    the switch was loaded. The blueprint never changes the switch on startup or
+    reload, and ignores unavailable or unknown changes on the button entities.
+
+  source_url: https://maier.tech/blueprints/climate_button.yaml
+  domain: automation
+  homeassistant:
+    min_version: 2026.12.3
+  input:
+    comfort_heating_switch:
+      name: Comfort heating switch
+      description:
+        On while comfort heating is on. The same input boolean you pass to Heating with AC for this
+        room.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    buttons:
+      name: Buttons
+      icon: mdi:remote
+      input:
+        on_button:
+          name: On button
+          description:
+            Event entity of the button that turns comfort heating on (upper button of a BILRESA).
+          selector:
+            entity:
+              filter:
+                - domain: event
+        off_button:
+          name: Off button
+          description:
+            Event entity of the button that turns comfort heating off (lower button of a BILRESA).
+          selector:
+            entity:
+              filter:
+                - domain: event
+
+triggers:
+  - trigger: event.received
+    id: on_single
+    target:
+      entity_id: !input on_button
+    options:
+      event_type:
+        - multi_press_1
+  - trigger: event.received
+    id: off_single
+    target:
+      entity_id: !input off_button
+    options:
+      event_type:
+        - multi_press_1
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: on_single
+          # Minimum off time: the switch must have been off for 5 continuous
+          # minutes. Also skips the action when it is already on.
+          - condition: state
+            entity_id: !input comfort_heating_switch
+            state: 'off'
+            for: '00:05:00'
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input comfort_heating_switch
+      - conditions:
+          - condition: trigger
+            id: off_single
+          - condition: state
+            entity_id: !input comfort_heating_switch
+            state: 'on'
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input comfort_heating_switch
+
+# Queue runs so a fast following off press is never dropped as overlapping.
+mode: queued
