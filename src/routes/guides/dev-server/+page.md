@@ -116,29 +116,26 @@ gh auth login
 ```
 
 Choose **Login with a web browser**, then **HTTPS**. Open https://github.com/login/device in a
-browser on your local machine, and enter the code shown in the terminal on the dev server.
+browser on your local machine, and enter the code shown in the terminal on the dev server. The
+GitHub CLI creates a short-lived token that is refreshed every few hours.
 
-The GitHub CLI creates a token with `repo` permissions. That's enough for most interactions with
-GitHub through the GitHub MCP server. To display the token, run `gh auth token`.
+## GitHub MCP server
 
-Some tasks need extra permissions. For example, the `read:packages` permission lets you install npm
-packages from a custom registry. To add it, run:
-
-```bash
-gh auth refresh -s read:packages
-```
-
-Next, save the token as `GITHUB_PAT` so other tools can use it. Add this line to the end of
-`~/.bashrc`:
+The remote GitHub MCP server requires a personal access token instead of OAuth, and not every
+harness expands environment variables in config files—forcing you to hardcode the token and keeping
+the config out of version control. Install
+[github-mcp-server](https://github.com/github/github-mcp-server) instead; it reads
+`GITHUB_PERSONAL_ACCESS_TOKEN` directly:
 
 ```bash
-export GITHUB_PAT="$(gh auth token 2>/dev/null)"
+brew install github-mcp-server
 ```
 
-Use the name `GITHUB_PAT`. Don't use `GH_TOKEN` or `GITHUB_TOKEN`: the GitHub CLI reads those
-variables automatically and prefers them over its own login. Exporting either one would replace the
-token that `gh auth refresh` manages. Note that I added `2>/dev/null` to suppress a warning message
-about the GitHub token being regenerated regularly and keep the terminal startup clean.
+Create a classic GitHub token with at least `repo` scope (plus any others you need, e.g.,
+`read:packages` and `write:packages`) and export it in `~/.bashrc` as
+`GITHUB_PERSONAL_ACCESS_TOKEN`. Keep that exact name—`GH_TOKEN` and `GITHUB_TOKEN` override the
+GitHub CLI's own token. You can reuse `GITHUB_PERSONAL_ACCESS_TOKEN` anywhere else a GitHub access
+token is needed.
 
 ## OpenCode
 
@@ -148,8 +145,8 @@ Run:
 brew install anomalyco/tap/opencode-v2
 ```
 
-I manage my OpenCode config in the repository https://github.com/maiertech/opencode. Clone it to
-`~/.config/opencode`. Then restart your terminal so it picks up `GITHUB_PAT`, and run:
+Clone my OpenCode config from https://github.com/maiertech/opencode to `~/.config/opencode`, then
+run:
 
 ```bash
 opencode service restart
@@ -157,7 +154,24 @@ opencode service restart
 
 OpenCode should now recognize the GitHub MCP server.
 
-Finally, run `/connect` in OpenCode and connect your OpenCode account.
+Finally, run `/connect` in OpenCode to connect your OpenCode account and Go subscription.
+
+## Antigravity
+
+Because the [Antigravity CLI](https://antigravity.google/product/antigravity-cli/) is closed source,
+Homebrew only distributes it as a macOS cask. On Linux, install it manually:
+
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+```
+
+Then add it to your `PATH`:
+
+```bash
+echo 'export PATH="/home/thilo/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+```
+
+Clone my Antigravity CLI config from https://github.com/maiertech/antigravity to `~/.gemini/config`.
 
 ## Git config
 
@@ -205,7 +219,7 @@ brew install pnpm
 So that all projects can access the private GitHub npm registry, add this to `~/.npmrc`:
 
 ```bash
-//npm.pkg.github.com/:_authToken=${GITHUB_PAT}
+//npm.pkg.github.com/:_authToken=${GITHUB_PERSONAL_ACCESS_TOKEN}
 ```
 
 ## Skills
