@@ -28,11 +28,15 @@
 	}
 
 	const availableTags = $derived.by(() => {
-		const tagCounts: Record<string, { id: string; label: string; count: number }> = {};
+		const tagCounts: Record<string, { id: string; label: string; count: number }> =
+			Object.create(null);
 
 		for (const post of data.posts) {
 			if (!post.tags) continue;
+			const seenInPost: Record<string, true> = Object.create(null);
 			for (const tag of post.tags) {
+				if (seenInPost[tag.id]) continue;
+				seenInPost[tag.id] = true;
 				const existing = tagCounts[tag.id];
 				if (existing) {
 					existing.count += 1;
@@ -83,7 +87,7 @@
 	}
 </script>
 
-<section class="flex flex-col gap-8">
+<section data-shadcn class="flex flex-col gap-8">
 	<header class="flex flex-col gap-3">
 		<div class="flex flex-wrap items-baseline gap-3">
 			<h1 class="font-sans text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -158,7 +162,7 @@
 			{#each filteredPosts as post (post.path)}
 				<article class="h-full">
 					<Card
-						class="group relative h-full justify-between transition-[border-color,box-shadow,transform] duration-200 focus-within:ring-2 focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+						class="group relative isolate h-full justify-between transition-[border-color,box-shadow,transform] duration-200 focus-within:ring-2 focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
 					>
 						<CardHeader>
 							<div class="flex items-center justify-between gap-2">
@@ -213,7 +217,7 @@
 				</article>
 			{/each}
 		</div>
-	{:else}
+	{:else if hasActiveFilters}
 		<Card class="items-center py-12 text-center">
 			<CardHeader class="items-center">
 				<CardTitle class="text-lg">No matching posts</CardTitle>
@@ -225,6 +229,13 @@
 			<CardFooter>
 				<Button variant="outline" onclick={resetFilters}>Reset filters</Button>
 			</CardFooter>
+		</Card>
+	{:else}
+		<Card class="items-center py-12 text-center">
+			<CardHeader class="items-center">
+				<CardTitle class="text-lg">No posts yet</CardTitle>
+				<CardDescription>There are no published posts to display right now.</CardDescription>
+			</CardHeader>
 		</Card>
 	{/if}
 </section>

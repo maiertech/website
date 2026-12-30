@@ -23,8 +23,7 @@
 	--font-serif: var(--typo-base--font-family);
 }
 
-:root {
-	--radius: 0.75rem;
+[data-shadcn] {
 	--background: var(--color-surface-50);
 	--foreground: var(--color-surface-950);
 	--card: oklch(1 0 0);
@@ -43,7 +42,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-	:root {
+	[data-shadcn] {
 		--background: var(--color-surface-950);
 		--foreground: var(--color-surface-50);
 		--card: var(--color-surface-900);
@@ -63,10 +62,6 @@
 }
 
 @theme inline {
-	--radius-sm: calc(var(--radius) - 4px);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
