@@ -62,6 +62,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
       d3-array:
         specifier: ^3.2.5
         version: 3.2.5
@@ -110,6 +113,9 @@ importers:
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3
+      tailwind-variants:
+        specifier: ^4.2.2
+        version: 4.2.2
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -2287,6 +2293,10 @@ packages:
 
   tailwind-merge@3.7.3:
     resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
+
+  tailwind-variants@4.2.2:
+    resolution: {integrity: sha512-htKJIh52IZ6tc3KheKukFk0iWgCEbD4C9F5HjWAhAuDkOv/7kwPGyE6vyjtD+2InKmGiPRybk6DFT+NwJCs2AQ==}
+    engines: {node: '>=16.9.x', pnpm: '>=7.x'}
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -4614,6 +4624,8 @@ snapshots:
       svelte: 5.63.0(@typescript-eslint/types@8.77.0)
 
   tailwind-merge@3.7.3: {}
+
+  tailwind-variants@4.2.2: {}
 
   tailwindcss@4.3.5: {}
 

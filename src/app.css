@@ -23,6 +23,67 @@
 	--font-serif: var(--typo-base--font-family);
 }
 
+:root {
+	--radius: 0.75rem;
+	--background: var(--color-surface-50);
+	--foreground: var(--color-surface-950);
+	--card: oklch(1 0 0);
+	--card-foreground: var(--color-surface-950);
+	--primary: var(--color-primary-600);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(93% 0.01 264deg);
+	--secondary-foreground: var(--color-surface-900);
+	--muted: oklch(93% 0.01 264deg);
+	--muted-foreground: var(--color-surface-500);
+	--accent: oklch(91% 0.02 260deg);
+	--accent-foreground: var(--color-surface-950);
+	--border: oklch(86% 0.015 264deg);
+	--input: oklch(84% 0.015 264deg);
+	--ring: var(--color-primary-500);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--background: var(--color-surface-950);
+		--foreground: var(--color-surface-50);
+		--card: var(--color-surface-900);
+		--card-foreground: var(--color-surface-50);
+		--primary: var(--color-primary-500);
+		--primary-foreground: oklch(0.985 0 0);
+		--secondary: var(--color-surface-800);
+		--secondary-foreground: var(--color-surface-50);
+		--muted: var(--color-surface-800);
+		--muted-foreground: var(--color-surface-300);
+		--accent: var(--color-surface-800);
+		--accent-foreground: var(--color-surface-50);
+		--border: oklch(34% 0.04 264deg);
+		--input: oklch(38% 0.04 264deg);
+		--ring: var(--color-primary-400);
+	}
+}
+
+@theme inline {
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+}
+
 @media (prefers-color-scheme: dark) {
 	.shiki,
 	.shiki span {
