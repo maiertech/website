@@ -1,13 +1,12 @@
 # AGENTS.md
 
-Content types are defined in [GLOSSARY.md](GLOSSARY.md).
-
 ## Verification
 
 Before you create or update a pull request, run `pnpm verify` and fix any errors or warnings.
 
-## Agent skills
+## References
 
-- Issue tracker is GitHub Issues. See `docs/agents/issue-tracker.md`.
-- Triage labels use the default canonical set. See `docs/agents/triage-labels.md`.
-- Domain docs use the single-context layout. See `docs/agents/domain.md`.
+- Issue tracker: GitHub Issues. See `docs/agents/issue-tracker.md`.
+- Triage labels: default canonical set. See `docs/agents/triage-labels.md`.
+- Domain vocabulary (`GLOSSARY.md`) and architecture decisions (`docs/adr/`): see
+  `docs/agents/domain.md`.
