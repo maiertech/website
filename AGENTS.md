@@ -1,11 +1,10 @@
 # AGENTS.md
 
-A content-driven SvelteKit website. Content types are defined in [GLOSSARY.md](GLOSSARY.md).
+Content types are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Verification
 
-Before you create or update a pull request, run `pnpm verify` and fix any errors or warnings. It
-regenerates the content collections and runs lint, type checks, and knip.
+Before you create or update a pull request, run `pnpm verify` and fix any errors or warnings.
 
 ## Agent skills
 
