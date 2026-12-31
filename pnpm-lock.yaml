@@ -30,8 +30,8 @@ importers:
         specifier: ^1.96.0
         version: 1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       '@maiertech/sveltekit-helpers':
-        specifier: ^0.56.2
-        version: 0.56.2(@lucide/svelte@1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton-svelte@5.0.7(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton@5.0.7(tailwindcss@4.3.5))(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(tailwindcss@4.3.5)(zod@4.6.7)
+        specifier: ^0.58.0
+        version: 0.58.0(@lucide/svelte@1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton-svelte@5.0.7(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton@5.0.7(tailwindcss@4.3.5))(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(tailwindcss@4.3.5)(zod@4.6.7)
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -649,8 +649,8 @@ packages:
     peerDependencies:
       svelte: ^5
 
-  '@maiertech/sveltekit-helpers@0.56.2':
-    resolution: {integrity: sha512-bvRwQqz3BUUVZvW/78kKhFCsbbmirg6+GIaEOjciNUZbGt//yf1Fy+6OK7iNFfqloiFAeAwb7oMeHtau5Ok0qQ==, tarball: https://npm.pkg.github.com/download/@maiertech/sveltekit-helpers/0.56.2/6596998cdd050dcea1bd41846f33bdc44f025f39}
+  '@maiertech/sveltekit-helpers@0.58.0':
+    resolution: {integrity: sha512-LhNYv5wNfEpj987hL6JrsSQrZRYVLAzqZ1d3pQOfEHyWDm5BxnqErkYVD3uI98+f+vS8OejlDWO6cB0wNDKcjQ==, tarball: https://npm.pkg.github.com/download/@maiertech/sveltekit-helpers/0.58.0/4594fd78cc486492af3921330812a3eedccd9f27}
     engines: {node: '>=24'}
     peerDependencies:
       '@lucide/svelte': ^1.7.0
@@ -2892,7 +2892,7 @@ snapshots:
     dependencies:
       svelte: 5.63.0(@typescript-eslint/types@8.77.0)
 
-  '@maiertech/sveltekit-helpers@0.56.2(@lucide/svelte@1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton-svelte@5.0.7(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton@5.0.7(tailwindcss@4.3.5))(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(tailwindcss@4.3.5)(zod@4.6.7)':
+  '@maiertech/sveltekit-helpers@0.58.0(@lucide/svelte@1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton-svelte@5.0.7(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@skeletonlabs/skeleton@5.0.7(tailwindcss@4.3.5))(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(tailwindcss@4.3.5)(zod@4.6.7)':
     dependencies:
       '@lucide/svelte': 1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       '@shikijs/langs': 4.8.2
