@@ -15,12 +15,11 @@ blueprint:
       immediately. Never restricted by the minimum off time or season.
     - **Double press and long press:** ignored.
 
-    This blueprint only operates the comfort heating switch; a heating blueprint
-    such as Heating with AC decides what that switch means for the AC. Outside
-    the heating season (1 April to 30 September), Heating with AC ignores the
-    comfort heating switch, so turning it on changes only the switch state and
-    sends no commands to the AC. Turning it on during quiet hours or after a
-    manual shutoff starts comfort heating, as with a phone toggle.
+    This blueprint only operates the comfort heating switch; the switch's
+    underlying scripts decide what that means for the AC. Outside the heating
+    season (1 April to 30 September), starting comfort heating does nothing and
+    sends no commands to the AC. Turning it on during quiet hours starts comfort
+    heating, as with a phone toggle.
 
     After a Home Assistant restart, the minimum off time clock starts from when
     the switch was loaded. The blueprint never changes the switch on startup or
@@ -33,13 +32,11 @@ blueprint:
   input:
     comfort_heating_switch:
       name: Comfort heating switch
-      description:
-        On while comfort heating is on. The same input boolean you pass to Heating with AC for this
-        room.
+      description: Template switch that reflects and controls comfort heating for this room.
       selector:
         entity:
           filter:
-            - domain: input_boolean
+            - domain: switch
     buttons:
       name: Buttons
       icon: mdi:remote
@@ -89,7 +86,7 @@ actions:
             state: 'off'
             for: '00:05:00'
         sequence:
-          - action: input_boolean.turn_on
+          - action: switch.turn_on
             target:
               entity_id: !input comfort_heating_switch
       - conditions:
@@ -99,7 +96,7 @@ actions:
             entity_id: !input comfort_heating_switch
             state: 'on'
         sequence:
-          - action: input_boolean.turn_off
+          - action: switch.turn_off
             target:
               entity_id: !input comfort_heating_switch
 
