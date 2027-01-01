@@ -21,8 +21,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/spectral':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@ianvs/prettier-plugin-sort-imports':
         specifier: ^4.7.1
         version: 4.7.1(prettier@3.10.3)
@@ -410,8 +410,8 @@ packages:
   '@fontsource/lexend@5.3.1':
     resolution: {integrity: sha512-gaHeY5TWiquQA/t7G7fixNChNdzQkUv3/EV9NeqyvvYRMb0b3Bh7SrKFzwDiDV5Ln06a7LlbhMrpNTXo4C/+EA==}
 
-  '@fontsource/spectral@5.3.1':
-    resolution: {integrity: sha512-WPB3I9NPvcM3JtgF7n06qC5G1xjC7DzeWHjVNSiTLZcgiO40ukGPupVPAerTYYTEM6/lPpKSD+8ate4TKsJHNw==}
+  '@fontsource/spectral@6.0.1':
+    resolution: {integrity: sha512-UEa+Bhm0DX2BV/B+cYls9jyP3zfraDS1ly1CrtCdRNkT1gB9aABgbXQC5fsok+X43Cr5nrh1UymRa4i7FzOCNg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2720,7 +2720,7 @@ snapshots:
 
   '@fontsource/lexend@5.3.1': {}
 
-  '@fontsource/spectral@5.3.1': {}
+  '@fontsource/spectral@6.0.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
