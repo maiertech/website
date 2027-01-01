@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://git.sr.ht/~johnhamelink/hass-json-schema/blob/main/json-schemas/blueprint-automation.json
+blueprint:
+  name: Comfort heating timer
+  description: |
+    Turns off a room's comfort heating switch when its timer finishes, and
+    cancels the timer if comfort heating is turned off early.
+
+    - **Timer finishes:** turns off the comfort heating switch (if it is still
+      on), handing the AC back to basic heating.
+    - **Comfort heating turns off early:** cancels the timer if it is active or
+      paused (whether turned off from the dashboard, a climate button, a
+      schedule, or the Toshiba app).
+
+    Enable **Restore** on the timer helper so an active countdown survives Home
+    Assistant restarts.
+
+  source_url: https://maier.tech/blueprints/comfort_heating_timer.yaml
+  domain: automation
+  homeassistant:
+    min_version: 2026.12.4
+  input:
+    comfort_heating_switch:
+      name: Comfort heating switch
+      description: Template switch that reflects and controls comfort heating for this room.
+      selector:
+        entity:
+          filter:
+            - domain: switch
+    timer_entity:
+      name: Comfort heating timer
+      description: Timer helper that counts down comfort heating for this room.
+      selector:
+        entity:
+          filter:
+            - domain: timer
+
+triggers:
+  - trigger: timer.finished
+    id: timer_finished
+    target:
+      entity_id: !input timer_entity
+  # Use a to-only state trigger rather than switch.turned_off so an
+  # on -> unavailable -> off blip still cancels an active timer.
+  - trigger: state
+    id: comfort_heating_off
+    entity_id: !input comfort_heating_switch
+    to: 'off'
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: timer_finished
+          - condition: state
+            entity_id: !input comfort_heating_switch
+            state: 'on'
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input comfort_heating_switch
+      - conditions:
+          - condition: trigger
+            id: comfort_heating_off
+          - condition: state
+            entity_id: !input timer_entity
+            state:
+              - active
+              - paused
+        sequence:
+          - action: timer.cancel
+            target:
+              entity_id: !input timer_entity
+
+mode: queued
