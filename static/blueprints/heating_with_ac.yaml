@@ -2,57 +2,29 @@
 blueprint:
   name: Heating with AC
   description: |
-    Heats a room with an AC. The comfort heating switch decides who owns the AC:
-    comfort heating while it's on, basic heating while it's off.
+    Provides basic heating (17 °C) for a room with an AC during the heating
+    season (1 October to 31 March).
 
-    The blueprint only runs from 1 October to 31 March.
+    The AC's own state is the single source of truth: while the AC is heating
+    above 17 °C (comfort heating), this blueprint does not touch it. When the AC
+    is off or heating at 17 °C (basic heating), this blueprint manages it using
+    an external room temperature sensor:
 
-    **Comfort heating (switch on):**
-
-    - **When the comfort heating switch turns on:** switch HVAC mode to `heat`
-      and set the default temperature. If the AC is already heating above 17 °C
-      (after a takeover), keep its set temperature instead. If the AC is
-      unavailable or unknown, turn the switch off instead.
-    - **When HVAC mode changes to anything other than `heat`:** turn the comfort
-      heating switch off. If the AC becomes unavailable or unknown, the switch
-      stays on.
-    - **When Home Assistant starts:** if the AC is available and not in heat
-      mode, turn the switch off. Otherwise do nothing. If the AC is unavailable
-      or unknown at startup, this check is skipped and not retried.
-
-    After the switch turns on, the AC's temperature belongs to you: this
-    blueprint doesn't change it again.
-
-    **Basic heating (switch off):**
-
-    - **Quiet hours start:** turn the AC off if it's in heat.
-    - **Room above 18.5 °C for 5 minutes:** turn the AC off if it's in heat.
-    - **Room below 16.5 °C for 15 minutes:** turn the AC on at 17 °C if it's off.
-      This overrides any off state.
-    - **During quiet hours:** basic heating never turns the AC on. Comfort
-      heating still can.
-    - **Comfort heating switch turns off:** during quiet hours, turn the AC off if
-      it's in heat. Otherwise, set the AC to 17 °C if it's in heat. This never
-      turns on an AC that is off.
-
-    A manual shutoff is the AC leaving heat through something other than this
-    blueprint. It turns on the manual shutoff helper, which keeps basic heating
-    from restarting the AC until quiet hours end, the comfort heating switch
-    turns on, or the AC is set to heat. A manual change within 5 seconds of an
-    automation action may not be detected as a manual shutoff.
-
-    A takeover is a change made outside this blueprint that sets the AC above
-    the basic heating setpoint of 17 °C while the comfort heating switch is off.
-    That means turning the AC on to heat above 17 °C, or raising its temperature
-    above 17 °C while it's in heat. A takeover turns on the comfort heating
-    switch and keeps the temperature the user set. It works at any time,
-    including during quiet hours. The AC's minimum is 17 °C, so lower
-    temperatures never happen.
+    - **Quiet hours start:** turn the AC off if it is heating at 17 °C or below.
+    - **Room above 18.5 °C for 5 minutes:** turn the AC off if it is heating at
+      17 °C or below.
+    - **AC set temperature drops below 18 °C (e.g. comfort heating turned off):**
+      turn the AC off if it is during quiet hours or the room is above 18.5 °C.
+      Otherwise leave the AC running at 17 °C.
+    - **Room below 16.5 °C for 15 minutes (or quiet hours end / Home Assistant
+      starts while below 16.5 °C):** outside quiet hours, if the AC is off, turn
+      it on in `heat` mode at 17 °C.
+    - **During quiet hours:** basic heating never turns the AC on.
 
     Limitation: starting this automation does not turn on the AC if the room is
     already below 16.5 °C. The AC turns on at the next trigger instead: the room
     stays below 16.5 °C for 15 minutes after a drop, quiet hours end, or Home
-    Assistant starts (the start trigger).
+    Assistant starts.
 
   source_url: https://maier.tech/blueprints/heating_with_ac.yaml
   domain: automation
@@ -66,13 +38,6 @@ blueprint:
         entity:
           filter:
             - domain: climate
-    comfort_heating_switch:
-      name: Comfort heating switch
-      description: On while comfort heating is on.
-      selector:
-        entity:
-          filter:
-            - domain: input_boolean
     room_temperature_sensor:
       name: Room temperature sensor
       description: External sensor in the room. Used instead of the AC's own sensor. Must report °C.
@@ -81,25 +46,6 @@ blueprint:
           filter:
             - domain: sensor
               device_class: temperature
-    manual_shutoff_helper:
-      name: Manual shutoff helper
-      description: On while the AC is held off after a manual shutoff.
-      selector:
-        entity:
-          filter:
-            - domain: input_boolean
-    default_temperature:
-      name: Default temperature
-      description:
-        Set temperature applied when the comfort heating switch turns on. You can change it on the
-        AC afterwards.
-      default: 21
-      selector:
-        number:
-          min: 19
-          max: 23
-          step: 1 # Minimum resolution.
-          unit_of_measurement: °C
     quiet_start:
       name: Quiet hours start
       description: Basic heating pauses from this time.
@@ -119,30 +65,6 @@ conditions:
     value_template: '{{ now().month in [10, 11, 12, 1, 2, 3] }}'
 
 triggers:
-  - trigger: state
-    entity_id: !input comfort_heating_switch
-    to: 'on'
-    id: comfort_heating_switch_on
-  - trigger: state
-    entity_id: !input comfort_heating_switch
-    from: 'on'
-    to: 'off'
-    id: comfort_heating_switch_off
-  # Not `heat`: the AC switching to heat would only queue a run that does nothing.
-  # Also ignores attribute-only updates.
-  - trigger: state
-    entity_id: !input climate_entity
-    not_to: heat
-    id: hvac_mode_changed
-  - trigger: state
-    entity_id: !input climate_entity
-    to: heat
-    id: ac_set_to_heat
-  - trigger: numeric_state
-    entity_id: !input climate_entity
-    attribute: temperature
-    above: 17
-    id: ac_temperature_raised
   # Triggers and conditions can't read variables, so these repeat the values.
   - trigger: numeric_state
     entity_id: !input room_temperature_sensor
@@ -163,14 +85,17 @@ triggers:
   - trigger: homeassistant
     event: start
     id: home_assistant_started
+  - trigger: numeric_state
+    entity_id: !input climate_entity
+    attribute: temperature
+    below: 18
+    id: ac_returned_to_basic
 
 actions:
   - variables:
-      default_temperature: !input default_temperature
       quiet_start: !input quiet_start
       quiet_end: !input quiet_end
       climate_entity: !input climate_entity
-      comfort_heating_switch: !input comfort_heating_switch
       heat_setpoint: 17
 
   - if:
@@ -179,251 +104,76 @@ actions:
     then:
       - stop: 'Quiet hours start and end are the same: set different times in the blueprint inputs.'
 
-  - if:
-      - condition: trigger
-        id: hvac_mode_changed
-      - condition: template
-        value_template:
-          "{{ trigger.to_state.state not in ['heat', 'unavailable', 'unknown'] and
-          trigger.to_state.context.parent_id is none }}"
-    then:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: !input manual_shutoff_helper
-
-  - if:
-      - condition: trigger
-        id:
-          - quiet_hours_ended
-          - comfort_heating_switch_on
-          - ac_set_to_heat
-    then:
-      - action: input_boolean.turn_off
-        target:
-          entity_id: !input manual_shutoff_helper
-
-  # A takeover is a change above basic heating's setpoint made outside this
-  # blueprint. Basic heating only sets 17 °C, so the set temperature tells them apart.
-  - if:
-      - condition: trigger
-        id:
-          - ac_set_to_heat
-          - ac_temperature_raised
-      - condition: state
-        entity_id: !input comfort_heating_switch
-        state: 'off'
-      - condition: state
-        entity_id: !input climate_entity
-        state: heat
-      - condition: template
-        value_template: "{{ state_attr(climate_entity, 'temperature') > heat_setpoint }}"
-    then:
-      - action: input_boolean.turn_on
-        target:
-          entity_id: !input comfort_heating_switch
-      - stop:
-          'Takeover: the AC was set above the basic heating setpoint with comfort heating off.
-          Comfort heating is on and keeps the set temperature.'
-
   - choose:
-      # Comfort heating on: the comfort heating switch owns the AC.
+      # Quiet hours or warm room: turn off, but only if the AC is in basic heating.
       - conditions:
           - condition: state
-            entity_id: !input comfort_heating_switch
-            state: 'on'
+            entity_id: !input climate_entity
+            state: heat
+          - condition: template
+            value_template:
+              "{{ state_attr(climate_entity, 'temperature') | float(0) <= heat_setpoint }}"
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: quiet_hours_started
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: ac_returned_to_basic
+                  - condition: time
+                    after: !input quiet_start
+                    before: !input quiet_end
+              - condition: numeric_state
+                entity_id: !input room_temperature_sensor
+                above: 18.5
         sequence:
-          - choose:
-              - conditions:
-                  - condition: trigger
-                    id: comfort_heating_switch_on
-                sequence:
-                  - if:
-                      - condition: state
-                        entity_id: !input climate_entity
-                        state: [unavailable, unknown]
-                    then:
-                      - action: input_boolean.turn_off
-                        target:
-                          entity_id: !input comfort_heating_switch
-                      - stop: "AC is unavailable or unknown: comfort heating can't start."
-                  # A takeover already set a temperature above basic heating: keep it.
-                  - if:
-                      - condition: state
-                        entity_id: !input climate_entity
-                        state: heat
-                      - condition: template
-                        value_template:
-                          "{{ state_attr(climate_entity, 'temperature') > heat_setpoint }}"
-                    then:
-                      - stop:
-                          'AC is already heating above the basic heating setpoint: keep its set
-                          temperature.'
-                  # The Toshiba integration ignores hvac_mode in climate.set_temperature.
-                  # Wait for heat before setting the temperature so the two commands don't race.
-                  - action: climate.set_hvac_mode
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      hvac_mode: heat
-                  - wait_template:
-                      "{{ states(climate_entity) in ['heat', 'unavailable', 'unknown'] or
-                      is_state(comfort_heating_switch, 'off') }}"
-                    timeout: '00:02:00'
-                  - if:
-                      - condition: or
-                        conditions:
-                          - condition: state
-                            entity_id: !input comfort_heating_switch
-                            state: 'off'
-                          - condition: state
-                            entity_id: !input climate_entity
-                            state: [unavailable, unknown]
-                    then:
-                      - stop: 'AC became unavailable or comfort heating turned off while starting.'
-                  - action: climate.set_temperature
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      temperature: '{{ default_temperature }}'
-                  - stop: 'Heating switch was turned on: heat at the default temperature.'
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: 'off'
 
-              - conditions:
-                  - condition: trigger
-                    id: hvac_mode_changed
-                  - condition: not
-                    conditions:
-                      - condition: state
-                        entity_id: !input climate_entity
-                        state: [heat, unavailable, unknown]
-                sequence:
-                  - action: input_boolean.turn_off
-                    target:
-                      entity_id: !input comfort_heating_switch
-                  - stop:
-                      'HVAC mode has changed to something other than heat: turn comfort heating
-                      switch off.'
-
-              - conditions:
-                  - condition: trigger
-                    id: home_assistant_started
-                  - condition: not
-                    conditions:
-                      - condition: state
-                        entity_id: !input climate_entity
-                        state: [heat, unavailable, unknown]
-                sequence:
-                  - action: input_boolean.turn_off
-                    target:
-                      entity_id: !input comfort_heating_switch
-                  - stop:
-                      'Home Assistant re-started and the AC is not in heat mode: turn off comfort
-                      heating switch.'
-
-      # Comfort heating off: basic heating owns the AC.
+      # Cold room outside quiet hours: heat at 17 °C, but only if the AC is off.
       - conditions:
+          - condition: trigger
+            id:
+              - room_cold
+              - quiet_hours_ended
+              - home_assistant_started
+          - condition: numeric_state
+            entity_id: !input room_temperature_sensor
+            below: 16.5
           - condition: state
-            entity_id: !input comfort_heating_switch
+            entity_id: !input climate_entity
             state: 'off'
+          - condition: not
+            conditions:
+              - condition: time
+                after: !input quiet_start
+                before: !input quiet_end
         sequence:
-          - choose:
-              # Quiet hours or warm room: turn off, but only if the AC is in heat.
-              - conditions:
-                  - condition: state
-                    entity_id: !input climate_entity
-                    state: heat
-                  - condition: or
-                    conditions:
-                      - condition: trigger
-                        id: quiet_hours_started
-                      - condition: and
-                        conditions:
-                          - condition: trigger
-                            id: comfort_heating_switch_off
-                          - condition: time
-                            after: !input quiet_start
-                            before: !input quiet_end
-                      - condition: numeric_state
-                        entity_id: !input room_temperature_sensor
-                        above: 18.5
-                sequence:
-                  - action: climate.set_hvac_mode
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      hvac_mode: 'off'
-
-              # Comfort heating turned off: basic heating takes over the temperature.
-              - conditions:
-                  - condition: trigger
-                    id: comfort_heating_switch_off
-                  - condition: state
-                    entity_id: !input climate_entity
-                    state: heat
-                sequence:
-                  - action: climate.set_temperature
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      temperature: '{{ heat_setpoint }}'
-
-              # Cold room outside quiet hours: heat, but only if the AC is off.
-              - conditions:
-                  - condition: trigger
-                    id:
-                      - room_cold
-                      - quiet_hours_ended
-                      - home_assistant_started
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id: !input manual_shutoff_helper
-                        state: 'off'
-                      - condition: trigger
-                        id: quiet_hours_ended
-                  - condition: numeric_state
-                    entity_id: !input room_temperature_sensor
-                    below: 16.5
-                  - condition: state
-                    entity_id: !input climate_entity
-                    state: 'off'
-                  - condition: not
-                    conditions:
-                      - condition: time
-                        after: !input quiet_start
-                        before: !input quiet_end
-                sequence:
-                  # The Toshiba integration ignores hvac_mode in climate.set_temperature
-                  # and sends status, mode, and temperature as separate async updates.
-                  # Wait for each step so ac_set_to_heat stays queued until 17 °C is
-                  # confirmed and doesn't mistake the AC's old setpoint for a takeover.
-                  - action: climate.set_hvac_mode
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      hvac_mode: heat
-                  - wait_template:
-                      "{{ states(climate_entity) in ['heat', 'unavailable', 'unknown'] or
-                      is_state(comfort_heating_switch, 'on') }}"
-                    timeout: '00:02:00'
-                  - if:
-                      - condition: or
-                        conditions:
-                          - condition: state
-                            entity_id: !input comfort_heating_switch
-                            state: 'on'
-                          - condition: state
-                            entity_id: !input climate_entity
-                            state: [unavailable, unknown]
-                    then:
-                      - stop: 'AC became unavailable or comfort heating turned on while starting.'
-                  - action: climate.set_temperature
-                    target:
-                      entity_id: !input climate_entity
-                    data:
-                      temperature: '{{ heat_setpoint }}'
-                  - wait_template:
-                      "{{ state_attr(climate_entity, 'temperature') == heat_setpoint or not
-                      is_state(climate_entity, 'heat') or is_state(comfort_heating_switch, 'on') }}"
-                    timeout: '00:02:00'
+          # The Toshiba integration ignores hvac_mode in climate.set_temperature.
+          # Wait for heat before setting the temperature so the two commands don't race.
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              hvac_mode: heat
+          - wait_template: "{{ states(climate_entity) in ['heat', 'unavailable', 'unknown'] }}"
+            timeout: '00:02:00'
+          - if:
+              - condition: state
+                entity_id: !input climate_entity
+                state: [unavailable, unknown]
+            then:
+              - stop: 'AC became unavailable while starting.'
+          # Continue on timeout: Toshiba delays can exceed two minutes, and
+          # aborting orphans the in-flight heat command (see ADR-0001).
+          - action: climate.set_temperature
+            target:
+              entity_id: !input climate_entity
+            data:
+              temperature: '{{ heat_setpoint }}'
 
 mode: queued
