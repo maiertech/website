@@ -25,7 +25,7 @@
 		"@content-collections/core": "^0.15.6",
 		"@content-collections/vite": "^0.3.2",
 		"@eslint/js": "^10.0.1",
-		"@fontsource/lexend": "^5.3.1",
+		"@fontsource/lexend": "^6.0.1",
 		"@fontsource/spectral": "^5.3.1",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@lucide/svelte": "^1.96.0",
