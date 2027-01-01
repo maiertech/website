@@ -51,7 +51,7 @@
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"shiki": "^4.8.2",
-		"simple-icons": "^16.41.0",
+		"simple-icons": "^16.42.0",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
 		"sveltekit-embed": "^0.0.22",
